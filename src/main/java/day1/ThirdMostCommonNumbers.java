@@ -3,72 +3,36 @@ package day1;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class ThirdMostCommonNumbers {
+    private static final Path INPUT_PATH = Path.of("src/main/java/day1/day1.txt");
+    private static final int TOP_COUNT = 3;
+
     public static void main(String[] args) throws IOException {
-        List<String> lines = Files.readAllLines(Path.of("src/main/java/day1/day1.txt"));
+        List<String> lines = Files.readAllLines(INPUT_PATH);
 
-        int[] arr = new int[1000];
-        for (String line : lines) {
-            int num = Integer.parseInt(line);
-            arr[num]++;
-        }
+        Map<Integer, Long> counts = lines.stream()
+                .map(String::trim)
+                .filter(line -> !line.isEmpty())
+                .map(Integer::parseInt)
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
-        int[] threeLeastOftenNumbers = getThreeLeastOftenNumbers(arr);
-        int[] threeMostOftenNumbers = getThreeMostOftenNumbers(arr);
 
-        int productOfLeastNumbers = 1;
-        for (int j : threeLeastOftenNumbers) {
-            productOfLeastNumbers *= j;
-        }
-
-        int productOfMostNumbers = 1;
-        for (int j : threeMostOftenNumbers) {
-            productOfMostNumbers *= j;
-        }
-
-        System.out.println(productOfLeastNumbers);
-        System.out.println(productOfMostNumbers);
+        System.out.println(productOfTop(counts, Comparator.naturalOrder()));
+        System.out.println(productOfTop(counts, Comparator.reverseOrder()));
     }
 
-    private static int[] getThreeLeastOftenNumbers(int[] data) {
-        int[] arr = Arrays.copyOf(data, data.length);
-        int[] threeLestOftenNumbers = new int[3];
-        for (int j = 0; j < 3; j++) {
-            int min = 1000;
-            int index = 0;
-            for (int i = 0; i < arr.length; i++) {
-                if (arr[i] <= 0) {
-                    continue;
-                }
-                if (arr[i] < min) {
-                    min = arr[i];
-                    index = i;
-                }
-            }
-            threeLestOftenNumbers[j] = index;
-            arr[index] = 0;
-        }
-        return threeLestOftenNumbers;
-    }
-
-    private static int[] getThreeMostOftenNumbers(int[] data) {
-        int[] arr = Arrays.copyOf(data, data.length);
-        int[] threeMostOftenNumbers = new int[3];
-        for (int j = 0; j < 3; j++) {
-            int max = 0;
-            int index = 0;
-            for (int i = 0; i < arr.length; i++) {
-                if (arr[i] > max) {
-                    max = arr[i];
-                    index = i;
-                }
-            }
-            threeMostOftenNumbers[j] = index;
-            arr[index] = 0;
-        }
-        return threeMostOftenNumbers;
+    private static long productOfTop(Map<Integer, Long> counts,
+                                      Comparator<Long> order) {
+        return counts.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(order))
+                .limit(TOP_COUNT)
+                .mapToLong(Map.Entry::getKey)
+                .reduce(1, (a, b) -> a * b);
     }
 }
